@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as http from 'http';
 import {WebSocketServer} from "ws";
-import { connected } from 'process';
+import {registerPlayer, getPlayerByName, updatePlayerWS} from "../auth.js";
 
 export const httpServer = http.createServer(function (req, res) {
     const __dirname = path.resolve(path.dirname(''));
@@ -16,18 +16,61 @@ export const httpServer = http.createServer(function (req, res) {
         res.writeHead(200);
         res.end(data);
     });
+    if (req.url === "/favicon.ico") {
+      res.writeHead(204);
+      return res.end();
+    }
 });
+
 export const wsServer = new WebSocketServer({ server: httpServer});
 
 wsServer.on("connection", function connection(ws) {
-    console.log("🔌 New connection WebSocket");
-    ws.on("error", console.error);
+  console.log("🔌 New connection WebSocket");
+  ws.on("error", console.error);
 
-  ws.on("message", function message(data) {
-    console.log("received: %s", data.toString());
+  ws.on("error", console.error);
+
+  ws.on("message", (data) => {
+    let msg;
+    try {
+      msg = JSON.parse(data.toString());
+    } catch (e) {
+      console.error("Invalid JSON", e);
+      return;
+    }
+     if (msg.type === "reg") {
+       const { name, password } = msg.data;
+
+       const existingPlayer = getPlayerByName(name);
+       let result;
+
+       if (existingPlayer) {
+         result = {
+           name,
+           index: existingPlayer.index,
+           error: true,
+           errorText: "Имя уже занято",
+         };
+       } else {
+         const regResult = registerPlayer(name, password, ws);
+         result = {
+           name,
+           index: regResult.index,
+           error: regResult.error,
+           errorText: regResult.errorText,
+         };
+       }
+           const response = {
+             type: "reg",
+             data: JSON.stringify(result),
+             id: 0,
+           };
+       ws.send(JSON.stringify(response));
+     }
   });
 
-  ws.send(JSON.stringify({ type: "Hello! Message From Server!!", data: "connected" }));
+
+  ws.send(JSON.stringify({ type: "hello", data: "connected", id: 0 }));
 });
 
 // httpServer.listen(8181, () =>

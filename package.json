@@ -13,9 +13,12 @@
     "keywords": [],
     "license": "ISC",
     "devDependencies": {
-        "nodemon": "^2.0.16"
+        "@types/ws": "^8.18.1",
+        "nodemon": "^2.0.16",
+        "typescript": "^5.9.3"
     },
     "dependencies": {
+        "uuid": "^13.0.0",
         "ws": "^8.8.0"
     }
 }
